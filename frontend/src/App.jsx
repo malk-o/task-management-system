@@ -1,36 +1,23 @@
 import { useEffect, useState } from 'react';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { useAuth } from './auth/AuthContext.jsx';
 import AccountMenu from './components/AccountMenu.jsx';
-import { initials } from './time.js';
-import {
-  BrandMark, IconBell, IconChart, IconClipboard, IconFile, IconRepeat,
-} from './components/Icons.jsx';
-import NotificationsPage from './pages/NotificationsPage.jsx';
-import ProjectsPage from './pages/ProjectsPage.jsx';
-import RecurringRulesPage from './pages/RecurringRulesPage.jsx';
-import TaskDetailsPage from './pages/TaskDetailsPage.jsx';
-import ReportsPage from './pages/ReportsPage.jsx';
+import { BrandMark } from './components/Icons.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import { PAGES } from './routes.jsx';
 
-// Each member adds their page here. Owner in brackets. A page renders its own <section> with an <h2> title.
-const NAV = [
-  { id: 'projects', label: 'Projects & Tasks', Icon: IconClipboard }, // Member B
-  { id: 'recurring', label: 'Recurring', Icon: IconRepeat }, // Member A
-  { id: 'details', label: 'Task Details', Icon: IconFile }, // Members C and D
-  { id: 'reports', label: 'Reports', Icon: IconChart }, // Member C
-  { id: 'notifications', label: 'Notifications', Icon: IconBell }, // Member E
-];
+const APP_NAME = 'Task & Project Management';
 
 export default function App() {
   const { user: currentUser, signOut } = useAuth();
   const userId = currentUser.id;
-  const [tab, setTab] = useState('notifications');
   const [unread, setUnread] = useState(0);
-  const [error, setError] = useState('');
+  const [navOpen, setNavOpen] = useState(false);
+  const location = useLocation();
 
   // Poll the unread count so the badge updates without a page refresh.
   useEffect(() => {
-    if (!userId) return undefined;
     const load = () =>
       api('/notifications/unread-count', userId)
         .then((r) => setUnread(r.count))
@@ -40,45 +27,72 @@ export default function App() {
     return () => clearInterval(timer);
   }, [userId]);
 
-  const page = {
-    projects: <ProjectsPage userId={userId} />,
-    recurring: <RecurringRulesPage userId={userId} />,
-    details: <TaskDetailsPage userId={userId} />,
-    reports: <ReportsPage userId={userId} />,
-    notifications: <NotificationsPage userId={userId} onChange={setUnread} />,
-  }[tab];
+  // On a small screen the menu closes after you pick a page, and Esc closes it.
+  useEffect(() => { setNavOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') setNavOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navOpen]);
+
+  // The browser tab names the page.
+  useEffect(() => {
+    const page = PAGES.find((p) => location.pathname === p.path || location.pathname.startsWith(`${p.path}/`));
+    document.title = `${page ? page.label : 'Page not found'} \u00B7 ${APP_NAME}`;
+  }, [location.pathname]);
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <a className="skip-link" href="#main">Skip to content</a>
+
+      <header className="mobile-bar">
+        <button
+          type="button"
+          className="menu-button"
+          aria-label={navOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={navOpen}
+          aria-controls="sidebar"
+          onClick={() => setNavOpen(!navOpen)}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <BrandMark size={28} />
+        <span className="mobile-title">{APP_NAME}</span>
+      </header>
+      <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden="true" />
+
+      <aside id="sidebar" className={`sidebar${navOpen ? ' open' : ''}`}>
         <div className="brand">
           <BrandMark />
           <span className="brand-name">Task &amp; Project<br />Management</span>
         </div>
 
         <nav className="nav" aria-label="Main">
-          {NAV.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={tab === id ? 'page' : undefined}
-              onClick={() => setTab(id)}
-            >
+          {PAGES.filter((page) => !page.hidden).map(({ path, label, Icon }) => (
+            <NavLink key={path} to={path}>
               <Icon />
               <span>{label}</span>
-              {id === 'notifications' && unread > 0 && (
+              {path === '/notifications' && unread > 0 && (
                 <span className="nav-badge" aria-label={`${unread} unread`}>{unread}</span>
               )}
-            </button>
+            </NavLink>
           ))}
         </nav>
 
         <AccountMenu user={currentUser} onSignOut={signOut} />
       </aside>
 
-      <main className="content">
-        {error && <p className="error">{error}</p>}
-        {userId ? page : !error && <p className="muted">Loading…</p>}
+      <main id="main" className="content" tabIndex={-1}>
+        <Routes>
+          <Route path="/" element={<Navigate to="/projects" replace />} />
+          {PAGES.map(({ path, Component }) => (
+            <Route key={path} path={`${path}/*`} element={<Component userId={userId} onChange={setUnread} />} />
+          ))}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
     </div>
   );

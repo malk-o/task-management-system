@@ -40,6 +40,11 @@ export function AuthProvider({ children }) {
     register: async (name, email, password) => {
       await startSession(await api('/auth/register', null, { method: 'POST', body: JSON.stringify({ name, email, password }) }));
     },
+    // Reload the signed-in user (after changing the name or picture on the profile page).
+    refreshUser: async () => {
+      const user = await api('/auth/me');
+      setState({ status: 'authenticated', user });
+    },
     signOut: async () => {
       try {
         await api('/auth/logout', null, { method: 'POST' });

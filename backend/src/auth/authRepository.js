@@ -14,6 +14,13 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
+
+CREATE TABLE IF NOT EXISTS user_avatars (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  content_type TEXT NOT NULL,
+  data BLOB NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `;
 
 const toUser = (row) => (row ? { id: row.id, name: row.name, email: row.email } : null);
@@ -57,6 +64,30 @@ function createAuthRepository(db) {
     },
     deleteExpiredSessions(nowIso) {
       db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(nowIso);
+    },
+    updateUserName(userId, name) {
+      db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, userId);
+    },
+    /** Ends every session of the user except the one with this token hash (use '' to end all). */
+    deleteOtherSessions(userId, keepTokenHash) {
+      const result = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?')
+        .run(userId, keepTokenHash);
+      return Number(result.changes);
+    },
+    saveAvatar(userId, contentType, buffer, updatedAt) {
+      db.prepare('INSERT OR REPLACE INTO user_avatars (user_id, content_type, data, updated_at) VALUES (?, ?, ?, ?)')
+        .run(userId, contentType, buffer, updatedAt);
+    },
+    findAvatar(userId) {
+      const row = db.prepare('SELECT content_type, data, updated_at FROM user_avatars WHERE user_id = ?').get(userId);
+      return row ? { contentType: row.content_type, data: Buffer.from(row.data), updatedAt: row.updated_at } : null;
+    },
+    findAvatarUpdatedAt(userId) {
+      const row = db.prepare('SELECT updated_at FROM user_avatars WHERE user_id = ?').get(userId);
+      return row ? row.updated_at : null;
+    },
+    deleteAvatar(userId) {
+      db.prepare('DELETE FROM user_avatars WHERE user_id = ?').run(userId);
     },
     /** The user's role in every project they belong to (roles are per project). */
     findMemberships(userId) {

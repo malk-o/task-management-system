@@ -2,7 +2,7 @@
 
 const { NotificationType, Role, statusLabel } = require('../domain/enums');
 const { EventType } = require('../events/events');
-const { NotFoundError } = require('../errors/errors');
+const { NotFoundError, InvalidRequestError } = require('../errors/errors');
 
 /** 2026-11-10T10:00:00.000Z -> "2026-11-10 10:00 UTC" */
 const formatDue = (isoDate) => (isoDate ? `${isoDate.slice(0, 16).replace('T', ' ')} UTC` : 'no date');
@@ -26,6 +26,7 @@ function createNotificationService({
   projectMemberRepository,
   clock,
   runInTransaction = (work) => work(),
+  preferenceRepository = null, // optional: lets users mute notification types (US9)
 }) {
   function findTask(taskId) {
     const task = taskRepository.findById(taskId);
@@ -36,6 +37,10 @@ function createNotificationService({
   }
 
   function save(recipientId, task, type, message) {
+    // US9: a user who muted this type gets no new notification of it.
+    if (preferenceRepository && preferenceRepository.isMuted(recipientId, type)) {
+      return;
+    }
     notificationRepository.save({
       recipientId,
       taskId: task.id,
@@ -114,6 +119,49 @@ function createNotificationService({
         throw new NotFoundError(`Notification ${notificationId} not found`);
       }
       return toResponse(notificationRepository.save({ ...notification, read: true }));
+    },
+
+    /** US9: mark all of the user's unread notifications as read. */
+    markAllAsRead(userId) {
+      return { updated: notificationRepository.markAllReadByRecipientId(userId) };
+    },
+
+    /** US9: delete one of the user's own notifications. */
+    deleteNotification(notificationId, userId) {
+      const notification = notificationRepository.findById(notificationId);
+      if (!notification || notification.recipientId !== userId) {
+        throw new NotFoundError(`Notification ${notificationId} not found`);
+      }
+      notificationRepository.deleteById(notificationId);
+    },
+
+    /** US9: delete all of the user's notifications that are already read. */
+    clearRead(userId) {
+      return { deleted: notificationRepository.deleteReadByRecipientId(userId) };
+    },
+
+    /** US9: which types exist and which of them the user has muted. */
+    getPreferences(userId) {
+      return {
+        types: Object.values(NotificationType),
+        muted: preferenceRepository ? preferenceRepository.findMutedTypes(userId) : [],
+      };
+    },
+
+    /** US9: mute exactly these types (an empty list unmutes everything). */
+    setMutedTypes(userId, muted) {
+      if (!Array.isArray(muted)) {
+        throw new InvalidRequestError('muted must be a list of notification types');
+      }
+      const valid = Object.values(NotificationType);
+      const unknown = muted.find((type) => !valid.includes(type));
+      if (unknown !== undefined) {
+        throw new InvalidRequestError(`Unknown notification type: ${unknown}`);
+      }
+      if (preferenceRepository) {
+        runInTransaction(() => preferenceRepository.replaceMutedTypes(userId, [...new Set(muted)]));
+      }
+      return this.getPreferences(userId);
     },
   };
 }

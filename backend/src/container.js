@@ -7,6 +7,7 @@ const { createProjectRepository } = require('./repositories/projectRepository');
 const { createProjectMemberRepository } = require('./repositories/projectMemberRepository');
 const { createTaskRepository } = require('./repositories/taskRepository');
 const { createNotificationRepository } = require('./repositories/notificationRepository');
+const { createNotificationPreferenceRepository } = require('./repositories/notificationPreferenceRepository');
 const { createRecurrenceRuleRepository } = require('./repositories/recurrenceRuleRepository');
 const { SynchronousEventPublisher } = require('./events/eventPublisher');
 const { createNotificationService } = require('./services/notificationService');
@@ -36,6 +37,7 @@ function buildContainer({ db, clock, config }) {
   const projectMemberRepository = createProjectMemberRepository(db);
   const taskRepository = createTaskRepository(db);
   const notificationRepository = createNotificationRepository(db);
+  const notificationPreferenceRepository = createNotificationPreferenceRepository(db);
   const recurrenceRuleRepository = createRecurrenceRuleRepository(db);
   const statusLogRepository = createStatusLogRepository(db); // Member C
   const commentRepository = createCommentRepository(db); // Member D
@@ -47,6 +49,7 @@ function buildContainer({ db, clock, config }) {
   const accessControlService = createAccessControlService({ projectMemberRepository });
   const notificationService = createNotificationService({
     notificationRepository, taskRepository, projectMemberRepository, clock, runInTransaction,
+    preferenceRepository: notificationPreferenceRepository,
   });
   eventPublisher.subscribe(notificationService);
 
@@ -91,6 +94,7 @@ function buildContainer({ db, clock, config }) {
     projectMemberRepository,
     taskRepository,
     notificationRepository,
+    notificationPreferenceRepository,
     recurrenceRuleRepository,
     statusLogRepository,
     commentRepository,
