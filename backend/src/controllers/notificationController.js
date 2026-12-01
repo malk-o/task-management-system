@@ -20,6 +20,31 @@ function createNotificationRouter({ notificationService }) {
     res.json({ count: notificationService.countUnread(req.userId) });
   });
 
+  router.get('/preferences', (req, res) => {
+    res.json(notificationService.getPreferences(req.userId));
+  });
+
+  router.put('/preferences', (req, res) => {
+    res.json(notificationService.setMutedTypes(req.userId, (req.body || {}).muted));
+  });
+
+  router.post('/read-all', (req, res) => {
+    res.json(notificationService.markAllAsRead(req.userId));
+  });
+
+  router.post('/clear-read', (req, res) => {
+    res.json(notificationService.clearRead(req.userId));
+  });
+
+  router.delete('/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      throw new InvalidRequestError('Notification id must be a number');
+    }
+    notificationService.deleteNotification(id, req.userId);
+    res.status(204).end();
+  });
+
   router.patch('/:id/read', (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {

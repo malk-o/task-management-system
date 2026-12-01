@@ -42,6 +42,20 @@ function createNotificationRepository(db) {
         'SELECT * FROM notifications WHERE recipient_id = ? ORDER BY created_at DESC, id DESC',
       ).all(recipientId).map(toNotification);
     },
+    deleteById(id) {
+      db.prepare('DELETE FROM notifications WHERE id = ?').run(id);
+    },
+    /** @returns {number} how many notifications were marked as read */
+    markAllReadByRecipientId(recipientId) {
+      const result = db.prepare('UPDATE notifications SET is_read = 1 WHERE recipient_id = ? AND is_read = 0')
+        .run(recipientId);
+      return Number(result.changes);
+    },
+    /** @returns {number} how many read notifications were deleted */
+    deleteReadByRecipientId(recipientId) {
+      const result = db.prepare('DELETE FROM notifications WHERE recipient_id = ? AND is_read = 1').run(recipientId);
+      return Number(result.changes);
+    },
     countUnreadByRecipientId(recipientId) {
       const row = db.prepare(
         'SELECT COUNT(*) AS n FROM notifications WHERE recipient_id = ? AND is_read = 0',

@@ -1,7 +1,27 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { BrandMark } from '../components/Icons.jsx';
+import { FormField } from '../components/ui';
 import { useAuth } from './AuthContext.jsx';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Same rules as the server, so people see the problem before sending the form.
+function validate(isLogin, { name, email, password }) {
+  const errors = {};
+  if (!isLogin && (name.trim().length < 2 || name.trim().length > 80)) {
+    errors.name = 'Enter your full name (2 to 80 characters).';
+  }
+  if (!EMAIL_PATTERN.test(email.trim())) {
+    errors.email = 'Enter a valid email address, like name@example.com.';
+  }
+  if (isLogin) {
+    if (!password) errors.password = 'Enter your password.';
+  } else if (password.length < 8 || password.length > 128 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    errors.password = 'Use 8 or more characters with at least one letter and one number.';
+  }
+  return errors;
+}
 
 export default function AuthPage() {
   const { login, register } = useAuth();
@@ -10,6 +30,7 @@ export default function AuthPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [demo, setDemo] = useState(null);
@@ -25,15 +46,20 @@ export default function AuthPage() {
   function switchMode(next) {
     setMode(next);
     setError('');
+    setErrors({});
   }
 
   async function submit(event) {
     event.preventDefault();
     setError('');
+    const found = validate(isLogin, { name, email, password });
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
     setBusy(true);
     try {
-      if (isLogin) await login(email, password);
-      else await register(name, email, password);
+      if (isLogin) await login(email.trim(), password);
+      else await register(name.trim(), email.trim(), password);
     } catch (e) {
       setError(e.message);
       setBusy(false);
@@ -56,44 +82,38 @@ export default function AuthPage() {
           </p>
 
           {!isLogin && (
-            <label className="field">
-              <span>Full name</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
-            </label>
+            <FormField label="Full name" error={errors.name}>
+              {(field) => <input {...field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />}
+            </FormField>
           )}
 
-          <label className="field">
-            <span>Email</span>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
-              required
-            />
-          </label>
+          <FormField label="Email" error={errors.email}>
+            {(field) => (
+              <input {...field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
+            )}
+          </FormField>
 
-          <label className="field">
-            <span>Password</span>
-            <div className="password-row">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={isLogin ? 'current-password' : 'new-password'}
-                required
-              />
-              <button type="button" className="show-password" onClick={() => setShowPassword(!showPassword)}>
-                {showPassword ? 'Hide' : 'Show'}
-              </button>
-            </div>
-            {!isLogin && <small>At least 8 characters, with a letter and a number.</small>}
-          </label>
+          <FormField label="Password" error={errors.password} hint={!isLogin && !errors.password ? 'At least 8 characters, with a letter and a number.' : undefined}>
+            {(field) => (
+              <div className="password-row">
+                <input
+                  {...field}
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
+                />
+                <button type="button" className="show-password" onClick={() => setShowPassword(!showPassword)}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            )}
+          </FormField>
 
           {error && <p className="auth-error" role="alert">{error}</p>}
 
           <button type="submit" className="auth-submit" disabled={busy}>
-            {busy ? 'Please wait…' : isLogin ? 'Sign in' : 'Create account'}
+            {busy ? 'Please wait\u2026' : isLogin ? 'Sign in' : 'Create account'}
           </button>
 
           <p className="auth-switch">
@@ -112,7 +132,7 @@ export default function AuthPage() {
                 <button
                   type="button"
                   key={a.email}
-                  onClick={() => { setEmail(a.email); setPassword(demo.password); setError(''); }}
+                  onClick={() => { setEmail(a.email); setPassword(demo.password); setError(''); setErrors({}); }}
                 >
                   {a.name}
                 </button>

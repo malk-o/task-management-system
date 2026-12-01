@@ -17,4 +17,9 @@ class TooManyAttemptsError extends AppError {
   constructor(message) { super(message, 429); }
 }
 
-module.exports = { UnauthorizedError, ConflictError, TooManyAttemptsError };
+/** 413: an uploaded file is too big. */
+class PayloadTooLargeError extends AppError {
+  constructor(message) { super(message, 413); }
+}
+
+module.exports = { UnauthorizedError, ConflictError, TooManyAttemptsError, PayloadTooLargeError };
