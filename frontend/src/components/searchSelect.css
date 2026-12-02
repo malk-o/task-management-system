@@ -1,0 +1,8 @@
+/* Searchable dropdown (TA fix 5) */
+.search-select { position: relative; }
+.search-select input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font: inherit; }
+.search-select-list { position: absolute; z-index: 20; left: 0; right: 0; max-height: 220px; overflow-y: auto; margin: 4px 0 0; padding: 4px 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
+.search-select-list li { padding: 8px 12px; cursor: pointer; overflow-wrap: anywhere; }
+.search-select-list li.is-active { background: #e4edff; }
+.search-select-list li[aria-selected="true"] { font-weight: 600; }
+.search-select-list .search-select-empty { color: var(--muted); cursor: default; }

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import StatusPanel, { label } from '../components/StatusPanel.jsx';
 import CommentsSection from '../components/CommentsSection.jsx';
+import SearchSelect from '../components/SearchSelect.jsx';
+import { FormField } from '../components/ui';
 
 // Members C and D. Member C: the status panel (FR3, NFR3). Member D: the comments (FR4, NFR4).
 export default function TaskDetailsPage({ userId }) {
@@ -34,14 +36,19 @@ export default function TaskDetailsPage({ userId }) {
       {tasks.length === 0 && !error && <p className="muted">No tasks yet.</p>}
 
       {tasks.length > 0 && (
-        <label className="task-picker">
-          <span className="muted">Task</span>
-          <select value={selectedId ?? ''} onChange={(e) => setSelectedId(Number(e.target.value))}>
-            {tasks.map((t) => (
-              <option key={t.id} value={t.id}>#{t.id} {t.title} ({label(t.status)})</option>
-            ))}
-          </select>
-        </label>
+        <div className="task-picker">
+          <FormField label="Task">
+            {(field) => (
+              <SearchSelect
+                {...field}
+                options={tasks.map((t) => ({ value: t.id, label: `#${t.id} ${t.title} (${label(t.status)})` }))}
+                value={selectedId}
+                onChange={setSelectedId}
+                placeholder="Type to search tasks…"
+              />
+            )}
+          </FormField>
+        </div>
       )}
 
       {task && (

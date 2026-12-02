@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import SearchSelect from '../components/SearchSelect.jsx';
 import { label } from '../components/StatusPanel.jsx';
+import { EmptyState, FormField } from '../components/ui';
 
 // FR3 / US6 (Member C): completion rate, overdue tasks and workload per member. Managers only.
+// The project is chosen by name in a searchable list; its id is what is sent to the backend (TA fixes 1 and 5).
 export default function ReportsPage({ userId }) {
-  const [projectId, setProjectId] = useState(1);
+  const { user } = useAuth();
+  const managed = (user?.memberships || []).filter((m) => m.role === 'MANAGER');
+  const [projectId, setProjectId] = useState(managed[0]?.projectId ?? null);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (projectId === null) return;
     setError('');
     setReport(null);
     api(`/reports/${projectId}`, userId)
@@ -16,20 +23,32 @@ export default function ReportsPage({ userId }) {
       .catch((e) => setError(e.message));
   }, [projectId, userId]);
 
+  if (managed.length === 0) {
+    return (
+      <section>
+        <h2>Reports</h2>
+        <EmptyState title="Reports are for project managers">You are not a manager of any project, so there is no report to show.</EmptyState>
+      </section>
+    );
+  }
+
   return (
     <section>
       <h2>Reports</h2>
       <p className="subtitle">Project health at a glance. Only managers can open a report.</p>
 
-      <label className="task-picker">
-        <span className="muted">Project id</span>
-        <input
-          type="number"
-          min="1"
-          value={projectId}
-          onChange={(e) => setProjectId(Math.max(1, Number(e.target.value) || 1))}
-        />
-      </label>
+      <div className="task-picker">
+        <FormField label="Project">
+          {(field) => (
+            <SearchSelect
+              {...field}
+              options={managed.map((m) => ({ value: m.projectId, label: m.projectName }))}
+              value={projectId}
+              onChange={setProjectId}
+            />
+          )}
+        </FormField>
+      </div>
 
       {error && <p className="error">{error}</p>}
 
