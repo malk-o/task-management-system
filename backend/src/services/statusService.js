@@ -64,8 +64,17 @@ function createStatusService({
     return present(task);
   }
 
-  function listTasks(userId) { // eslint-disable-line no-unused-vars
-    return taskRepository.findAll().map(present);
+  /**
+   * US15: the tasks the user may see, each with the statuses it can move to (the board uses this to offer
+   * only valid moves). With a projectId: that project's tasks, members only. Without: the tasks of all
+   * the projects the user belongs to. (Before Milestone 3 this returned every task of every project.)
+   */
+  function listTasks(userId, { projectId } = {}) {
+    if (projectId !== undefined) {
+      accessControlService.requireMember(userId, projectId);
+      return taskRepository.findByProjectId(projectId).map(present);
+    }
+    return taskRepository.findByMemberUserId(userId).map(present);
   }
 
   return { changeStatus, getStatusLog, getTask, listTasks };

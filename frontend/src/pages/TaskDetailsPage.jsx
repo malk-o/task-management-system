@@ -1,27 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import StatusPanel, { label } from '../components/StatusPanel.jsx';
 import CommentsSection from '../components/CommentsSection.jsx';
 import SearchSelect from '../components/SearchSelect.jsx';
-import { FormField } from '../components/ui';
+import { EmptyState, ErrorState, FormField, LoadingState } from '../components/ui';
 
-// Members C and D. Member C: the status panel (FR3, NFR3). Member D: the comments (FR4, NFR4).
+// Members C and D. Member C: the status panel (FR3, NFR3) and the loading, empty and error states.
+// Member D: the comments (FR4, NFR4). The board and the dashboard link here with /tasks?task=<id>.
 export default function TaskDetailsPage({ userId }) {
+  const [params] = useSearchParams();
+  const wanted = Number(params.get('task')) || null;
+
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(wanted);
   const [error, setError] = useState('');
+  const [state, setState] = useState('loading');
 
-  useEffect(() => {
-    setError('');
+  const load = useCallback(() => {
+    setState('loading');
     Promise.all([api('/tasks', userId), api('/users', userId)])
       .then(([taskList, userList]) => {
         setTasks(taskList);
         setUsers(userList);
-        setSelectedId((current) => current ?? taskList[0]?.id ?? null);
+        setSelectedId((current) => {
+          const keep = taskList.some((t) => t.id === current) ? current : null;
+          return keep ?? taskList[0]?.id ?? null;
+        });
+        setState('ready');
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => { setError(e.message); setState('error'); });
   }, [userId]);
+
+  useEffect(load, [load]);
+
+  useEffect(() => { if (wanted) setSelectedId(wanted); }, [wanted]);
 
   const task = tasks.find((t) => t.id === selectedId);
 
@@ -32,10 +46,14 @@ export default function TaskDetailsPage({ userId }) {
     <section>
       <h2>Task Details</h2>
       <p className="subtitle">Pick a task, move it through the workflow and see its history.</p>
-      {error && <p className="error">{error}</p>}
-      {tasks.length === 0 && !error && <p className="muted">No tasks yet.</p>}
 
-      {tasks.length > 0 && (
+      {state === 'loading' && <LoadingState label="Loading tasks…" />}
+      {state === 'error' && <ErrorState message={error} onRetry={load} />}
+      {state === 'ready' && tasks.length === 0 && (
+        <EmptyState title="No tasks yet">Tasks of your projects will show up here once they are created.</EmptyState>
+      )}
+
+      {state === 'ready' && tasks.length > 0 && (
         <div className="task-picker">
           <FormField label="Task">
             {(field) => (
@@ -51,11 +69,11 @@ export default function TaskDetailsPage({ userId }) {
         </div>
       )}
 
-      {task && (
+      {state === 'ready' && task && (
         <StatusPanel task={task} userId={userId} users={users} onChanged={replaceTask} />
       )}
 
-      {task && <CommentsSection taskId={task.id} userId={userId} />}
+      {state === 'ready' && task && <CommentsSection taskId={task.id} userId={userId} />}
     </section>
   );
 }

@@ -22,6 +22,7 @@ const { createCommentRepository } = require('./repositories/commentRepository');
 const { createStatusLogRepository } = require('./repositories/statusLogRepository');
 const { createStatusService } = require('./services/statusService');
 const { createReportService } = require('./services/reportService');
+const { createDashboardService } = require('./services/dashboardService');
 
 /**
  * Composition root: the ONE place where objects are created and connected.
@@ -82,6 +83,9 @@ function buildContainer({ db, clock, config }) {
   // Member C (FR3, NFR3): status workflow
   const statusService = createStatusService({
     taskRepository, statusLogRepository, eventPublisher, accessControlService, runInTransaction, clock,});
+    // Member C (US15): the home dashboard
+  const dashboardService = createDashboardService({ 
+    taskRepository, projectRepository, clock });
   const reportService = createReportService({
     taskRepository, userRepository, projectRepository, accessControlService, clock,});
     return {
@@ -109,6 +113,7 @@ function buildContainer({ db, clock, config }) {
     commentService,
     statusService,
     reportService,
+    dashboardService,
   };
 }
 

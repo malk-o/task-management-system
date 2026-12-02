@@ -21,8 +21,19 @@ function createStatusRouter({ statusService }) {
     return id;
   };
 
+  // GET /api/tasks            the tasks of all my projects
+  // GET /api/tasks?projectId=1 the tasks of one project (the board)
   router.get('/', (req, res) => {
-    res.json(statusService.listTasks(req.userId));
+    const raw = req.query.projectId;
+    if (raw === undefined) {
+      res.json(statusService.listTasks(req.userId));
+      return;
+    }
+    const projectId = typeof raw === 'string' ? Number(raw) : NaN;
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+      throw new InvalidRequestError('projectId must be a number');
+    }
+    res.json(statusService.listTasks(req.userId, { projectId }));
   });
 
   router.get('/:id', (req, res) => {

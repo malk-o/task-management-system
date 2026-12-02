@@ -83,6 +83,22 @@ function createTaskRepository(db) {
     findByProjectId(projectId) {
       return db.prepare('SELECT * FROM tasks WHERE project_id = ? ORDER BY id').all(projectId).map(toTask);
     },
+    /** US15 (Member C): every task of the projects the user belongs to. Feeds the task list and the board. */
+    findByMemberUserId(userId) {
+      return db.prepare(
+        `SELECT t.* FROM tasks t
+         JOIN project_members m ON m.project_id = t.project_id
+         WHERE m.user_id = ? ORDER BY t.id`,
+      ).all(userId).map(toTask);
+    },
+    /** US15 (Member C): tasks assigned to the user, only in projects the user is still a member of. Feeds the dashboard. */
+    findAssignedTo(userId) {
+      return db.prepare(
+        `SELECT t.* FROM tasks t
+         JOIN project_members m ON m.project_id = t.project_id AND m.user_id = ?
+         WHERE t.assignee_id = ? ORDER BY t.id`,
+      ).all(userId, userId).map(toTask);
+    },
     findByRuleAndOccurrenceDate(ruleId, occurrenceDate) {
       return toTask(db.prepare(
         'SELECT * FROM tasks WHERE rule_id = ? AND occurrence_date = ?',
