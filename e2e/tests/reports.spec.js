@@ -1,0 +1,41 @@
+const { test, expect } = require('@playwright/test');
+const { DEMO_PASSWORD } = require('../helpers/api');
+const { signIn, navLink } = require('../helpers/ui');
+
+// US16: As a project manager, I want to filter the report by date range and export it as CSV,
+// so that I can review a period and share the numbers.
+test.describe('US16 Report filters and CSV export', () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page, 'mona@example.com', DEMO_PASSWORD);
+    await navLink(page, /^Reports/).click();
+  });
+
+  test('US16_aRangeWithNoTasks_showsTheEmptyState_andClearBringsTheReportBack', async ({ page }) => {
+    await expect(page.getByText('Completion rate')).toBeVisible();
+
+    await page.getByLabel('Due from').fill('2001-01-01');
+    await page.getByLabel('Due to').fill('2001-01-31');
+    await page.getByRole('button', { name: 'Apply filter' }).click();
+
+    await expect(page.getByRole('heading', { name: 'No tasks are due in this period' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await expect(page.getByText('Completion rate')).toBeVisible();
+  });
+
+  test('US16_aStartDateAfterTheEndDate_isRejectedWithAMessage', async ({ page }) => {
+    await page.getByLabel('Due from').fill('2026-12-31');
+    await page.getByLabel('Due to').fill('2026-01-01');
+    await page.getByRole('button', { name: 'Apply filter' }).click();
+
+    await expect(page.getByText('The start date must not be after the end date.')).toBeVisible();
+  });
+
+  test('US16_exportCsv_downloadsTheReportFile', async ({ page }) => {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export CSV' }).click();
+
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^report-project-\d+\.csv$/);
+  });
+});
