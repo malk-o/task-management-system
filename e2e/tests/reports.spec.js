@@ -70,11 +70,26 @@ test.describe('US16 Report filters and CSV export', () => {
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Project' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Apply filter' })).toHaveCount(0);
-    await expect(page.getByText('Only managers can open a report.')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible();
+    await expect(page.getByText('Only managers can open a report.')).toBeVisible();
 
     await page.unroute('**/api/reports/*');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('Completion rate')).toBeVisible();
+  });
+
+  test('US16_whenTheServerCannotBeReached_aMemberSeesTheErrorAndTryAgainToo', async ({ page }) => {
+    await page.getByRole('button', { name: /sign out|log out/i }).click();
+    await signIn(page, 'omar@example.com', DEMO_PASSWORD);
+    await page.route('**/api/projects', (route) => route.fulfill({ status: 500, json: { message: 'The server is not answering.' } }));
+    await navLink(page, /^Reports/).click();
+
+    await expect(page.getByRole('alert')).toContainText('The server is not answering.');
+    await expect(page.getByText('Only managers can open a report.')).toBeVisible();
+
+    await page.unroute('**/api/projects');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: 'Reports are for project managers' })).toBeVisible();
   });
   
   test('US16_exportCsv_downloadsTheReportFile', async ({ page }) => {

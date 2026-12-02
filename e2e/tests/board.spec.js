@@ -61,7 +61,8 @@ test.describe('US15 Task board', () => {
     await expect(page.getByRole('alert')).toContainText('The board could not be loaded.');
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Project' })).toHaveCount(0);
-    await expect(page.getByText('Move cards through the workflow.')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Task Board' })).toBeVisible();
+    await expect(page.getByText('Move cards through the workflow. Only valid next steps are offered.')).toBeVisible();
 
     await page.unroute(/\/api\/tasks\?projectId=/);
     await page.getByRole('button', { name: 'Try again' }).click();
