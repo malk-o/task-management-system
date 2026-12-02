@@ -87,6 +87,19 @@ describe('DashboardService (unit)', () => {
     assert.deepEqual(service.getDashboard(7).counts, { open: 3, overdue: 1, dueSoon: 1, done: 1 });
   });
 
+  it('US15_dashboard_done_listsTheFinishedTasksByName', () => {
+    const { service } = setup([
+      task(1, 'DONE', hours(-30)),
+      task(2, 'TODO', hours(5)),
+      task(3, 'DONE', hours(-5)),
+    ]);
+
+    const { done, counts } = service.getDashboard(7);
+
+    assert.deepEqual(done.map((t) => t.id), [1, 3]);
+    assert.equal(counts.done, 2);
+  });
+  
   it('US15_dashboard_eachTaskCarriesItsProjectName', () => {
     const { service } = setup([task(1, 'TODO', hours(5))]);
 
@@ -102,6 +115,7 @@ describe('DashboardService (unit)', () => {
       myTasks: [],
       overdue: [],
       dueSoon: [],
+      done: [],
     });
   });
 });

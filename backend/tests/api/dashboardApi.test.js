@@ -47,6 +47,7 @@ describe('Dashboard API', () => {
     assert.deepEqual(body.overdue.map((t) => t.title), ['Overdue job']);
     assert.deepEqual(body.dueSoon.map((t) => t.title), ['Soon job']);
     assert.deepEqual(body.counts, { open: 3, overdue: 1, dueSoon: 1, done: 1 });
+    assert.deepEqual(body.done.map((t) => t.title), ['Finished job']);
     assert.equal(body.myTasks[0].projectName, 'GIU Demo Project');
   });
 
