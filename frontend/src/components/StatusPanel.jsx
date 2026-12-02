@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { timeAgo } from '../time.js';
+import { Button, LoadingState, useConfirm, useToast } from './ui';
 
 // FR3 / NFR3 (Member C): status buttons that show only the allowed next statuses, plus the audit log.
 export const STATUS_LABELS = {
@@ -13,21 +14,34 @@ export const STATUS_LABELS = {
 export const label = (status) => STATUS_LABELS[status] || status;
 
 export default function StatusPanel({ task, userId, users, onChanged }) {
+  const toast = useToast();
+  const confirm = useConfirm();
   const [log, setLog] = useState([]);
+  const [logLoading, setLogLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const loadLog = () =>
     api(`/tasks/${task.id}/status-log`, userId)
       .then(setLog)
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(e.message))
+      .finally(() => setLogLoading(false));
 
   useEffect(() => {
     setError('');
+    setLogLoading(true);
     loadLog();
   }, [task.id, task.status, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const move = async (status) => {
+    if (status === 'DONE') {
+      const ok = await confirm({
+        title: 'Mark this task as Done?',
+        message: 'A Done task is locked and cannot be changed again.',
+        confirmLabel: 'Mark as Done',
+      });
+      if (!ok) return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -36,8 +50,10 @@ export default function StatusPanel({ task, userId, users, onChanged }) {
         body: JSON.stringify({ status }),
       });
       onChanged(updated);
+      toast.success(`Status changed to ${label(status)}.`);
     } catch (e) {
       setError(e.message);
+      toast.error(e.message);
     } finally {
       setBusy(false);
     }
@@ -57,16 +73,18 @@ export default function StatusPanel({ task, userId, users, onChanged }) {
         <div className="status-actions">
           <span className="muted">Move to:</span>
           {task.allowedTransitions.map((status) => (
-            <button key={status} type="button" disabled={busy} onClick={() => move(status)}>
+            <Button key={status} variant="secondary" loading={busy} onClick={() => move(status)}>
               {label(status)}
-            </button>
+            </Button>
           ))}
         </div>
       )}
       {error && <p className="error">{error}</p>}
 
       <h4>Status history</h4>
-      {log.length === 0 ? (
+      {logLoading ? (
+        <LoadingState label="Loading history…" />
+      ) : log.length === 0 ? (
         <p className="muted">No status changes yet.</p>
       ) : (
         <ul className="status-log">
