@@ -39,6 +39,19 @@ test.describe('US16 Report filters and CSV export', () => {
     await expect(from).toHaveValue('30/11/2026');
   });
 
+    test('US16_fixingOneDigitInTheMiddle_leavesTheOtherPartsWhereTheyAre', async ({ page }) => {
+    const from = page.getByLabel('Due from');
+    await from.fill('30/11/2026');
+
+    await from.press('Home');
+    for (let i = 0; i < 4; i += 1) await from.press('ArrowRight'); // the caret is now after "30/1"
+    await from.press('Delete'); // removes the second digit of the month, the day and the year stay as they are
+    await expect(from).toHaveValue('30/1/2026');
+
+    await from.press('2');
+    await expect(from).toHaveValue('30/12/2026');
+  });
+
   test('US16_aDateThatDoesNotExist_orIsHalfTyped_isRejectedWithAMessage', async ({ page }) => {
     await page.getByLabel('Due from').fill('31/02/2026');
     await page.getByRole('button', { name: 'Apply filter' }).click();
