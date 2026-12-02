@@ -53,6 +53,21 @@ test.describe('US15 Task board', () => {
     await expect(card(page).getByRole('button', { name: /^Move to/ })).toHaveCount(0);
   });
 
+  test('US15_whenTheBoardCannotLoad_onlyTheErrorAndTryAgainAreShown', async ({ page }) => {
+    await signIn(page, user.email, user.password);
+    await page.route(/\/api\/tasks\?projectId=/, (route) => route.fulfill({ status: 500, json: { message: 'The board could not be loaded.' } }));
+    await navLink(page, /^Task Board/).click();
+
+    await expect(page.getByRole('alert')).toContainText('The board could not be loaded.');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Project' })).toHaveCount(0);
+    await expect(page.getByText('Move cards through the workflow.')).toHaveCount(0);
+
+    await page.unroute(/\/api\/tasks\?projectId=/);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(column(page, 'To Do').getByText(title)).toBeVisible();
+  });
+  
   test('US15_theDashboard_listsMyTasks_andShowsAnEmptyStateForANewcomer', async ({ page, request }) => {
     await signIn(page, user.email, user.password);
     await navLink(page, /^Dashboard/).click();

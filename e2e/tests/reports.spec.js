@@ -62,6 +62,21 @@ test.describe('US16 Report filters and CSV export', () => {
     await expect(page.getByText('Type a full date like 30/11/2026.')).toBeVisible();
   });
 
+  test('US16_whenTheReportCannotLoad_onlyTheErrorAndTryAgainAreShown', async ({ page }) => {
+    await page.route('**/api/reports/*', (route) => route.fulfill({ status: 500, json: { message: 'The server could not build the report.' } }));
+    await page.reload();
+
+    await expect(page.getByRole('alert')).toContainText('The server could not build the report.');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Project' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Apply filter' })).toHaveCount(0);
+    await expect(page.getByText('Only managers can open a report.')).toHaveCount(0);
+
+    await page.unroute('**/api/reports/*');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('Completion rate')).toBeVisible();
+  });
+  
   test('US16_exportCsv_downloadsTheReportFile', async ({ page }) => {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export CSV' }).click();
