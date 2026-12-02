@@ -1,0 +1,40 @@
+/* Milestone 3 (Member C): task board, home dashboard, report filters. Small screens first, wider screens add columns. */
+.page-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.page-head .form-field { min-width: 220px; }
+.page-head select, .page-head input[type="date"] { padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font: inherit; }
+
+/* Board: one column on a phone, two on a tablet, four on a desktop. The cards stay readable at every size. */
+.board { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+@media (min-width: 560px) { .board { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .board { grid-template-columns: repeat(4, 1fr); } }
+.board-column { background: #f3f5f9; border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-height: 90px; }
+.board-column h3 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 0.95rem; }
+.board-count { font-weight: 500; color: var(--muted); }
+.board-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.board-card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+.board-card .card-title { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.board-card .card-meta { margin: 4px 0 8px; font-size: 0.85rem; color: var(--muted); }
+.board-card .card-meta .late { color: #b42318; font-weight: 600; }
+.card-moves { display: flex; gap: 6px; flex-wrap: wrap; }
+.card-moves .btn { padding: 4px 10px; font-size: 0.85rem; }
+.board-empty { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Dashboard */
+.dash-counts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 12px 0 20px; }
+@media (min-width: 700px) { .dash-counts { grid-template-columns: repeat(4, 1fr); } }
+.dash-count { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.dash-count .report-number { display: block; }
+.dash-count.is-late .report-number { color: #b42318; }
+.dash-list { list-style: none; margin: 0 0 20px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.dash-list li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; }
+.dash-list li + li { border-top: 1px solid var(--line); }
+.dash-list a { font-weight: 500; overflow-wrap: anywhere; }
+.dash-list .muted { font-size: 0.85rem; }
+
+/* Reports: wide tables scroll sideways inside their own box instead of breaking the page */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 8px; }
+.table-scroll .report-table { min-width: 420px; }
+.report-range { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin: 8px 0 16px; }
+.report-range .form-field { min-width: 160px; }
+.report-range input[type="text"] { padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font: inherit; }
+.report-range-label { margin: 0 0 12px; font-size: 0.9rem; }
