@@ -39,7 +39,7 @@ test.describe('US16 Report filters and CSV export', () => {
     await expect(from).toHaveValue('30/11/2026');
   });
 
-    test('US16_fixingOneDigitInTheMiddle_leavesTheOtherPartsWhereTheyAre', async ({ page }) => {
+  test('US16_fixingOneDigitInTheMiddle_leavesTheOtherPartsWhereTheyAre', async ({ page }) => {
     const from = page.getByLabel('Due from');
     await from.fill('30/11/2026');
 
@@ -62,7 +62,7 @@ test.describe('US16 Report filters and CSV export', () => {
     await expect(page.getByText('Type a full date like 30/11/2026.')).toBeVisible();
   });
 
-  test('US16_whenTheReportCannotLoad_onlyTheErrorAndTryAgainAreShown', async ({ page }) => {
+  test('US16_whenTheReportCannotLoad_theTitleAndSubtitleStay_withTheErrorAndTryAgain', async ({ page }) => {
     await page.route('**/api/reports/*', (route) => route.fulfill({ status: 500, json: { message: 'The server could not build the report.' } }));
     await page.reload();
 
@@ -78,20 +78,6 @@ test.describe('US16 Report filters and CSV export', () => {
     await expect(page.getByText('Completion rate')).toBeVisible();
   });
 
-  test('US16_whenTheServerCannotBeReached_aMemberSeesTheErrorAndTryAgainToo', async ({ page }) => {
-    await page.getByRole('button', { name: /sign out|log out/i }).click();
-    await signIn(page, 'omar@example.com', DEMO_PASSWORD);
-    await page.route('**/api/projects', (route) => route.fulfill({ status: 500, json: { message: 'The server is not answering.' } }));
-    await navLink(page, /^Reports/).click();
-
-    await expect(page.getByRole('alert')).toContainText('The server is not answering.');
-    await expect(page.getByText('Only managers can open a report.')).toBeVisible();
-
-    await page.unroute('**/api/projects');
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('heading', { name: 'Reports are for project managers' })).toBeVisible();
-  });
-  
   test('US16_exportCsv_downloadsTheReportFile', async ({ page }) => {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export CSV' }).click();

@@ -69,18 +69,20 @@ export default function BoardPage({ userId }) {
       <h2>Task Board</h2>
       <p className="subtitle">Move cards through the workflow. Only valid next steps are offered.</p>
 
-      <div className="page-head">
-        <FormField label="Project">
-          {(field) => (
-            <SearchSelect
-              {...field}
-              options={memberships.map((m) => ({ value: m.projectId, label: m.projectName }))}
-              value={projectId}
-              onChange={setProjectId}
-            />
-          )}
-        </FormField>
-      </div>
+      {state !== 'error' && (
+        <div className="page-head">
+          <FormField label="Project">
+            {(field) => (
+              <SearchSelect
+                {...field}
+                options={memberships.map((m) => ({ value: m.projectId, label: m.projectName }))}
+                value={projectId}
+                onChange={setProjectId}
+              />
+            )}
+          </FormField>
+        </div>
+      )}
 
       {state === 'loading' && <LoadingState label="Loading the board…" />}
       {state === 'error' && <ErrorState message={error} onRetry={load} />}

@@ -17,6 +17,8 @@ const query = ({ from, to }) => {
   return text ? `?${text}` : '';
 };
 
+const SUBTITLE = 'Project health at a glance. Only managers can open a report.';
+
 export default function ReportsPage({ userId }) {
   const { user } = useAuth();
   const managed = (user?.memberships || []).filter((m) => m.role === 'MANAGER');
@@ -28,7 +30,7 @@ export default function ReportsPage({ userId }) {
   const [rangeErrors, setRangeErrors] = useState({ from: '', to: '' });
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
-  const [state, setState] = useState('loading');
+  const [state, setState] = useState('loading'); // loading | ready | error
   const [exporting, setExporting] = useState(false);
 
   const load = useCallback(() => {
@@ -91,6 +93,7 @@ export default function ReportsPage({ userId }) {
     return (
       <section>
         <h2>Reports</h2>
+        <p className="subtitle">{SUBTITLE}</p>
         <EmptyState title="Reports are for project managers">You are not a manager of any project, so there is no report to show.</EmptyState>
       </section>
     );
@@ -101,54 +104,58 @@ export default function ReportsPage({ userId }) {
   return (
     <section>
       <h2>Reports</h2>
-      <p className="subtitle">Project health at a glance. Only managers can open a report.</p>
+      <p className="subtitle">{SUBTITLE}</p>
 
-      <div className="page-head">
-        <FormField label="Project">
-          {(field) => (
-            <SearchSelect
-              {...field}
-              options={managed.map((m) => ({ value: m.projectId, label: m.projectName }))}
-              value={projectId}
-              onChange={setProjectId}
-            />
-          )}
-        </FormField>
-      </div>
+      {state !== 'error' && (
+        <>
+          <div className="page-head">
+            <FormField label="Project">
+              {(field) => (
+                <SearchSelect
+                  {...field}
+                  options={managed.map((m) => ({ value: m.projectId, label: m.projectName }))}
+                  value={projectId}
+                  onChange={setProjectId}
+                />
+              )}
+            </FormField>
+          </div>
 
-      <form className="report-range" onSubmit={apply} noValidate>
-        <FormField label="Due from" error={rangeErrors.from} hint="DD/MM/YYYY">
-          {(field) => (
-            <input
-              {...field}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="DD/MM/YYYY"
-              maxLength={10}
-              value={draft.from}
-              onChange={(e) => setDraft({ ...draft, from: formatTyping(e.target.value) })}
-            />
-          )}
-        </FormField>
-        <FormField label="Due to" error={rangeErrors.to} hint="DD/MM/YYYY">
-          {(field) => (
-            <input
-              {...field}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="DD/MM/YYYY"
-              maxLength={10}
-              value={draft.to}
-              onChange={(e) => setDraft({ ...draft, to: formatTyping(e.target.value) })}
-            />
-          )}
-        </FormField>
-        <Button type="submit">Apply filter</Button>
-        {filtered && <Button variant="ghost" onClick={clear}>Clear</Button>}
-        <Button variant="secondary" loading={exporting} disabled={state !== 'ready'} onClick={exportCsv}>Export CSV</Button>
-      </form>
+          <form className="report-range" onSubmit={apply} noValidate>
+            <FormField label="Due from" error={rangeErrors.from} hint="DD/MM/YYYY">
+              {(field) => (
+                <input
+                  {...field}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="DD/MM/YYYY"
+                  maxLength={10}
+                  value={draft.from}
+                  onChange={(e) => setDraft({ ...draft, from: formatTyping(e.target.value) })}
+                />
+              )}
+            </FormField>
+            <FormField label="Due to" error={rangeErrors.to} hint="DD/MM/YYYY">
+              {(field) => (
+                <input
+                  {...field}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="DD/MM/YYYY"
+                  maxLength={10}
+                  value={draft.to}
+                  onChange={(e) => setDraft({ ...draft, to: formatTyping(e.target.value) })}
+                />
+              )}
+            </FormField>
+            <Button type="submit">Apply filter</Button>
+            {filtered && <Button variant="ghost" onClick={clear}>Clear</Button>}
+            <Button variant="secondary" loading={exporting} disabled={state !== 'ready'} onClick={exportCsv}>Export CSV</Button>
+          </form>
+        </>
+      )}
 
       {state === 'loading' && <LoadingState label="Loading the report…" />}
       {state === 'error' && <ErrorState message={error} onRetry={load} />}
