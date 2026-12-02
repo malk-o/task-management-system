@@ -13,8 +13,8 @@ test.describe('US16 Report filters and CSV export', () => {
   test('US16_aRangeWithNoTasks_showsTheEmptyState_andClearBringsTheReportBack', async ({ page }) => {
     await expect(page.getByText('Completion rate')).toBeVisible();
 
-    await page.getByLabel('Due from').fill('2001-01-01');
-    await page.getByLabel('Due to').fill('2001-01-31');
+    await page.getByLabel('Due from').fill('01/01/2001');
+    await page.getByLabel('Due to').fill('31/01/2001');
     await page.getByRole('button', { name: 'Apply filter' }).click();
 
     await expect(page.getByRole('heading', { name: 'No tasks are due in this period' })).toBeVisible();
@@ -24,11 +24,29 @@ test.describe('US16 Report filters and CSV export', () => {
   });
 
   test('US16_aStartDateAfterTheEndDate_isRejectedWithAMessage', async ({ page }) => {
-    await page.getByLabel('Due from').fill('2026-12-31');
-    await page.getByLabel('Due to').fill('2026-01-01');
+    await page.getByLabel('Due from').fill('31/12/2026');
+    await page.getByLabel('Due to').fill('01/01/2026');
     await page.getByRole('button', { name: 'Apply filter' }).click();
 
     await expect(page.getByText('The start date must not be after the end date.')).toBeVisible();
+  });
+
+  test('US16_typingOnlyDigits_addsTheSlashesByItself', async ({ page }) => {
+    const from = page.getByLabel('Due from');
+
+    await from.pressSequentially('30112026');
+
+    await expect(from).toHaveValue('30/11/2026');
+  });
+
+  test('US16_aDateThatDoesNotExist_orIsHalfTyped_isRejectedWithAMessage', async ({ page }) => {
+    await page.getByLabel('Due from').fill('31/02/2026');
+    await page.getByRole('button', { name: 'Apply filter' }).click();
+    await expect(page.getByText('That date does not exist. Check the day and month.')).toBeVisible();
+
+    await page.getByLabel('Due from').fill('15/03');
+    await page.getByRole('button', { name: 'Apply filter' }).click();
+    await expect(page.getByText('Type a full date like 30/11/2026.')).toBeVisible();
   });
 
   test('US16_exportCsv_downloadsTheReportFile', async ({ page }) => {
