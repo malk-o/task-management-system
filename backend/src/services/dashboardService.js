@@ -28,6 +28,7 @@ function createDashboardService({ taskRepository, projectRepository, clock }) {
 
     const assigned = taskRepository.findAssignedTo(userId);
     const open = assigned.filter((task) => !isDone(task)).sort(byDueDate);
+    const done = assigned.filter(isDone).sort(byDueDate);
     const overdue = open.filter((task) => task.dueDate && task.dueDate < nowIso);
     const dueSoon = open.filter((task) => task.dueDate && task.dueDate >= nowIso && task.dueDate <= soonIso);
 
@@ -46,11 +47,12 @@ function createDashboardService({ taskRepository, projectRepository, clock }) {
         open: open.length,
         overdue: overdue.length,
         dueSoon: dueSoon.length,
-        done: assigned.length - open.length,
+        done: done.length,
       },
       myTasks: open.map(show),
       overdue: overdue.map(show),
       dueSoon: dueSoon.map(show),
+      done: done.map(show),
     };
   }
 

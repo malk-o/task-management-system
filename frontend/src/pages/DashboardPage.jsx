@@ -64,6 +64,8 @@ export default function DashboardPage({ userId }) {
 
           <h3>My tasks</h3>
           <TaskList tasks={data.myTasks} empty="You have no open tasks." />
+          <h3>Done</h3>
+          <TaskList tasks={data.done} empty="No finished tasks yet." />
         </>
       )}
     </section>
