@@ -1,6 +1,6 @@
 'use strict';
 
-const { Priority, TaskStatus } = require('../domain/enums');
+const { TaskStatus } = require('../domain/enums');
 
 const iso = (value) => {
   if (value === undefined || value === null) return null;
@@ -38,7 +38,7 @@ function createTaskRepository(db) {
     ).run(
       task.title,
       task.description ?? null,
-      task.priority ?? Priority.MEDIUM,
+      task.priority ?? null,
       iso(task.dueDate),
       task.status ?? TaskStatus.TODO,
       task.projectId,

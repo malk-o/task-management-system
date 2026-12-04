@@ -70,7 +70,7 @@ function buildContainer({ db, clock, config }) {
   });
   const taskService = createTaskService({
     taskRepository, projectRepository, projectMemberRepository, taskFactory,
-    accessControlService, eventPublisher, runInTransaction,
+    accessControlService, eventPublisher, runInTransaction, clock,
   });
   const recurrenceService = createRecurrenceService({
   recurrenceRuleRepository, taskRepository, taskFactory, runInTransaction,
