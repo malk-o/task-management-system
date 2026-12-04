@@ -12,6 +12,7 @@ const { NotFoundError, InvalidRequestError } = require('../errors/errors');
 function createTaskService({
   taskRepository, projectRepository, projectMemberRepository, taskFactory,
   accessControlService, eventPublisher, runInTransaction,
+  clock = { now: () => new Date() },
 }) {
   function loadProject(projectId) {
     const project = projectRepository.findById(projectId);
@@ -27,6 +28,17 @@ function createTaskService({
     }
   }
 
+  // Only manual creation rejects a past due date: generated occurrences use the factory directly.
+  function requireDueDateNotInPast(dueDate) {
+    if (dueDate === undefined || dueDate === null || dueDate === '') return;
+    const parsed = new Date(dueDate);
+    if (Number.isNaN(parsed.getTime())) return; // the factory reports invalid dates
+    const today = clock.now().toISOString().slice(0, 10);
+    if (parsed.toISOString().slice(0, 10) < today) {
+      throw new InvalidRequestError('The due date cannot be in the past');
+    }
+  }
+
   const publishAssigned = (task, assigneeId, actingUserId) =>
     eventPublisher.publish(events.taskAssigned(task.id, assigneeId, actingUserId));
 
@@ -36,6 +48,7 @@ function createTaskService({
     } = {}) {
       loadProject(projectId);
       accessControlService.requireManager(actingUserId, projectId);
+      requireDueDateNotInPast(dueDate);
       if (assigneeId !== undefined && assigneeId !== null) {
         requireAssigneeInProject(assigneeId, projectId);
       }

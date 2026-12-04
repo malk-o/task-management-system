@@ -9,13 +9,22 @@ const { InvalidRequestError } = require('../../src/errors/errors');
 describe('TaskFactory (unit)', () => {
   const factory = createTaskFactory();
 
-  it('newTask_defaultsToTodoStatusAndMediumPriority', () => {
+  it('newTask_defaultsToTodoStatusAndNoPriority', () => {
     const task = factory.create({ projectId: 1, title: 'Write report' });
 
     assert.equal(task.status, 'TODO');
-    assert.equal(task.priority, 'MEDIUM');
+    assert.equal(task.priority, null);
     assert.equal(task.projectId, 1);
     assert.equal(task.title, 'Write report');
+  });
+
+  it('priorityGiven_isKept', () => {
+    assert.equal(factory.create({ projectId: 1, title: 'A', priority: 'HIGH' }).priority, 'HIGH');
+  });
+
+  it('pastDueDate_isAcceptedByTheFactoryBecauseGeneratedOccurrencesUseIt', () => {
+    const task = factory.create({ projectId: 1, title: 'A', dueDate: '2020-01-01T00:00:00.000Z' });
+    assert.equal(task.dueDate, '2020-01-01T00:00:00.000Z');
   });
 
   it('title_isTrimmed', () => {

@@ -107,6 +107,25 @@ describe('Project and task API', () => {
     assert.equal(task.priority, 'HIGH');
   });
 
+  it('POST /tasks with a due date before today returns 400 with a clear message', async () => {
+    const project = await projectWithSara();
+    const response = await call('/tasks', mona.id, 'POST', {
+      projectId: project.id, title: 'Late', dueDate: '2026-11-09T10:00:00.000Z',
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 400);
+    assert.match(body.error ?? body.message, /past/i);
+  });
+
+  it('POST /tasks without a priority stores no priority', async () => {
+    const project = await projectWithSara();
+    const response = await call('/tasks', mona.id, 'POST', { projectId: project.id, title: 'No priority' });
+
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).priority, null);
+  });
+
   it('POST /tasks notifies the assignee', async () => {
     const project = await projectWithSara();
     await call('/tasks', mona.id, 'POST', { projectId: project.id, title: 'Design homepage', assigneeId: sara.id });

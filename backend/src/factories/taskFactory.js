@@ -5,8 +5,8 @@ const { InvalidRequestError } = require('../errors/errors');
 
 /**
  * FR2, Factory pattern (Member B): the single place that builds a valid task.
- * A new task always starts as To Do, has a trimmed title and a project, and has a valid priority
- * and due date. Task Service (manual creation) and Recurrence Service (generated occurrences) both
+ * A new task always starts as To Do, has a trimmed title and a project, and has a valid optional
+ * priority (none by default) and due date. Task Service (manual creation) and Recurrence Service (generated occurrences) both
  * use it, so the rules for "a valid new task" exist in one place only.
  */
 function createTaskFactory() {
@@ -19,7 +19,7 @@ function createTaskFactory() {
   }
 
   function validPriority(priority) {
-    if (priority === undefined || priority === null) return Priority.MEDIUM;
+    if (priority === undefined || priority === null) return null; // optional, no default
     if (!Object.values(Priority).includes(priority)) {
       throw new InvalidRequestError('priority must be LOW, MEDIUM or HIGH');
     }

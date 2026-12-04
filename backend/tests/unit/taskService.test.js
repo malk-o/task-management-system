@@ -49,7 +49,10 @@ describe('TaskService (unit)', () => {
 
   beforeEach(() => {
     fakes = buildFakes();
-    service = createTaskService(fakes.deps);
+    service = createTaskService({
+      ...fakes.deps,
+      clock: { now: () => new Date('2026-11-10T15:30:00.000Z') },
+    });
   });
 
   describe('createTask', () => {
@@ -59,6 +62,25 @@ describe('TaskService (unit)', () => {
       assert.equal(task.status, 'TODO');
       assert.equal(task.projectId, 1);
       assert.equal(fakes.saved.length, 1);
+    });
+
+    it('createTaskWithDueDateYesterday_isRejected', () => {
+      assert.throws(
+        () => service.createTask(1, { projectId: 1, title: 'Late', dueDate: '2026-11-09T23:00:00.000Z' }),
+        (error) => error instanceof InvalidRequestError && /past/i.test(error.message),
+      );
+      assert.equal(fakes.saved.length, 0);
+    });
+
+    it('createTaskWithDueDateToday_isAccepted', () => {
+      const task = service.createTask(1, { projectId: 1, title: 'Today', dueDate: '2026-11-10T08:00:00.000Z' });
+      assert.equal(task.dueDate, '2026-11-10T08:00:00.000Z');
+    });
+
+    it('createTaskWithDueDateTomorrowOrNone_isAccepted', () => {
+      service.createTask(1, { projectId: 1, title: 'Soon', dueDate: '2026-11-11T08:00:00.000Z' });
+      service.createTask(1, { projectId: 1, title: 'No date' });
+      assert.equal(fakes.saved.length, 2);
     });
 
     it('createTask_checksThatTheUserIsAManagerOfTheProject', () => {

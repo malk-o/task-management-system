@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { label } from '../components/StatusPanel.jsx';
+import SearchSelect from '../components/SearchSelect.jsx';
+import RecurrenceFields, {
+  emptyRepeat, repeatToRule, todayIso, validateRepeat,
+} from '../components/RecurrenceFields.jsx';
 
 const PRIORITIES = [
+  { value: '', label: 'No priority' },
   { value: 'LOW', label: 'Low' },
   { value: 'MEDIUM', label: 'Medium' },
   { value: 'HIGH', label: 'High' },
@@ -21,8 +26,9 @@ export default function ProjectsPage({ userId }) {
   const [memberToAdd, setMemberToAdd] = useState('');
   const [title, setTitle] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
-  const [priority, setPriority] = useState('MEDIUM');
+  const [priority, setPriority] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [repeat, setRepeat] = useState(emptyRepeat);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
@@ -107,19 +113,31 @@ export default function ProjectsPage({ userId }) {
 
   const createTask = (event) => {
     event.preventDefault();
+    const repeatError = validateRepeat(repeat);
+    if (repeatError) {
+      setMessage('');
+      setError(repeatError);
+      return undefined;
+    }
     return run(async () => {
-      await post('/tasks', {
+      const created = await post('/tasks', {
         projectId: Number(projectId),
         title,
         assigneeId: assigneeId ? Number(assigneeId) : null,
-        priority,
+        priority: priority || null,
         dueDate: dueDate ? new Date(`${dueDate}T12:00:00Z`).toISOString() : null,
       });
+      // Optional "Repeat this task": one extra call after the task is saved, no extra step for the user.
+      if (repeat.frequency) {
+        await post('/recurrence-rules', { templateTaskId: created.id, ...repeatToRule(repeat) });
+      }
       setTitle('');
       setAssigneeId('');
       setDueDate('');
+      setPriority('');
+      setRepeat(emptyRepeat);
       await loadProject(projectId);
-    }, 'Task created');
+    }, repeat.frequency ? 'Task created and set to repeat' : 'Task created');
   };
 
   const assign = (taskId, newAssigneeId) =>
@@ -157,9 +175,12 @@ export default function ProjectsPage({ userId }) {
           <form className="task-form">
             <label>
               <span className="step">Step 1</span> Choose the project
-              <select value={projectId} onChange={(e) => chooseProject(e.target.value)}>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <SearchSelect
+                options={projects.map((p) => ({ value: String(p.id), label: p.name }))}
+                value={projectId}
+                onChange={chooseProject}
+                placeholder="Type to search projects…"
+              />
             </label>
           </form>
 
@@ -173,10 +194,13 @@ export default function ProjectsPage({ userId }) {
               </ul>
               {isManager && candidates.length > 0 && (
                 <form className="inline-form" onSubmit={addMember}>
-                  <select aria-label="User to add" value={memberToAdd} onChange={(e) => setMemberToAdd(e.target.value)}>
-                    <option value="">Add a member…</option>
-                    {candidates.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                  </select>
+                  <SearchSelect
+                    aria-label="User to add"
+                    options={candidates.map((u) => ({ value: String(u.id), label: u.name }))}
+                    value={memberToAdd}
+                    onChange={setMemberToAdd}
+                    placeholder="Add a member… (type to search)"
+                  />
                   <button type="submit" disabled={!memberToAdd}>Add member</button>
                 </form>
               )}
@@ -207,8 +231,14 @@ export default function ProjectsPage({ userId }) {
                   </label>
                   <label>
                     Due date (optional)
-                    <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                    <input
+                      type="date"
+                      min={todayIso()}
+                      value={dueDate}
+                      onChange={(e) => setDueDate(e.target.value)}
+                    />
                   </label>
+                  <RecurrenceFields optional value={repeat} onChange={setRepeat} />
                   <button type="submit"><span className="step">Step 3</span> Create task</button>
                 </form>
               ) : (
@@ -228,7 +258,7 @@ export default function ProjectsPage({ userId }) {
                       <tr key={t.id}>
                         <td>{t.title}</td>
                         <td><span className={`status-pill status-${t.status}`}>{label(t.status)}</span></td>
-                        <td>{t.priority}</td>
+                        <td>{t.priority ? t.priority.charAt(0) + t.priority.slice(1).toLowerCase() : '–'}</td>
                         <td>
                           {isManager ? (
                             <select
