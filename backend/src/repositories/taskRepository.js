@@ -99,6 +99,10 @@ function createTaskRepository(db) {
          WHERE t.assignee_id = ? ORDER BY t.id`,
       ).all(userId, userId).map(toTask);
     },
+    /** Detaches a rule's generated tasks so the rule can be deleted while the tasks stay. */
+    clearRuleId(ruleId) {
+      db.prepare('UPDATE tasks SET rule_id = NULL, occurrence_date = NULL WHERE rule_id = ?').run(ruleId);
+    },
     findByRuleAndOccurrenceDate(ruleId, occurrenceDate) {
       return toTask(db.prepare(
         'SELECT * FROM tasks WHERE rule_id = ? AND occurrence_date = ?',

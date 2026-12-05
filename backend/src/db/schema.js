@@ -62,7 +62,11 @@ CREATE TABLE IF NOT EXISTS recurrence_rules (
   days_of_week TEXT,
   day_of_month INTEGER,
   end_date TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  interval_count INTEGER NOT NULL DEFAULT 1,
+  start_date TEXT,
+  paused INTEGER NOT NULL DEFAULT 0,
+  processed_through TEXT
 );
 
 -- FR3 / NFR3 (Member C): append-only status log. The triggers make the database itself refuse
