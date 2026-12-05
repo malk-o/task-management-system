@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { requireUserId } = require('../middleware/currentUser');
+const { InvalidRequestError } = require('../errors/errors');
 
 /**
  * FR1 (Member A). The controller only handles HTTP: the rules of what a valid recurrence rule
@@ -13,6 +14,14 @@ function createRecurrenceRouter({
   const router = express.Router();
   router.use(requireUserId);
 
+  const ruleId = (req) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new InvalidRequestError('The rule id must be a positive whole number');
+    }
+    return id;
+  };
+
   router.get('/', (req, res) => {
     res.json(recurrenceService.listRules());
   });
@@ -21,11 +30,29 @@ function createRecurrenceRouter({
     res.status(201).json(recurrenceService.createRule(req.body));
   });
 
-  // Generates today's occurrences now instead of waiting for the scheduler.
+  // Creates today's occurrences (and any missed ones) now instead of waiting for the scheduler.
   router.post('/run-now', (req, res) => {
     const today = clock.now().toISOString().slice(0, 10);
-    const created = recurrenceService.generateDue(today);
+    const created = recurrenceService.catchUp(today);
     res.json({ date: today, created });
+  });
+
+  // US11: edit, pause, resume and delete a rule.
+  router.patch('/:id', (req, res) => {
+    res.json(recurrenceService.updateRule(ruleId(req), req.body ?? {}));
+  });
+
+  router.post('/:id/pause', (req, res) => {
+    res.json(recurrenceService.pauseRule(ruleId(req)));
+  });
+
+  router.post('/:id/resume', (req, res) => {
+    res.json(recurrenceService.resumeRule(ruleId(req)));
+  });
+
+  router.delete('/:id', (req, res) => {
+    recurrenceService.deleteRule(ruleId(req));
+    res.status(204).end();
   });
 
   return router;

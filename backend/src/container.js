@@ -73,8 +73,8 @@ function buildContainer({ db, clock, config }) {
     accessControlService, eventPublisher, runInTransaction, clock,
   });
   const recurrenceService = createRecurrenceService({
-  recurrenceRuleRepository, taskRepository, taskFactory, runInTransaction,
-});
+    recurrenceRuleRepository, taskRepository, taskFactory, runInTransaction, clock,
+  });
   // Member D (FR4, NFR4): comments and mentions
   const commentService = createCommentService({
     commentRepository, taskRepository, userRepository, projectMemberRepository,
