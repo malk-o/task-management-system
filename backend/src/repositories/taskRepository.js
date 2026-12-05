@@ -99,6 +99,10 @@ function createTaskRepository(db) {
          WHERE t.assignee_id = ? ORDER BY t.id`,
       ).all(userId, userId).map(toTask);
     },
+        /** US18 (Member D): a removed member's tasks in the project lose their assignee. */
+    unassignUserInProject(projectId, userId) {
+      db.prepare('UPDATE tasks SET assignee_id = NULL WHERE project_id = ? AND assignee_id = ?').run(projectId, userId);
+    },
     /** Detaches a rule's generated tasks so the rule can be deleted while the tasks stay. */
     clearRuleId(ruleId) {
       db.prepare('UPDATE tasks SET rule_id = NULL, occurrence_date = NULL WHERE rule_id = ?').run(ruleId);

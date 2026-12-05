@@ -90,8 +90,9 @@ CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   task_id INTEGER NOT NULL REFERENCES tasks(id),
   author_id INTEGER NOT NULL REFERENCES users(id),
-  body TEXT NOT NULL CHECK (length(trim(body)) > 0),
-  created_at TEXT NOT NULL
+    body TEXT NOT NULL CHECK (length(trim(body)) > 0),
+  created_at TEXT NOT NULL,
+  updated_at TEXT -- US17: set when the author edits the comment, NULL if never edited
 );
 CREATE INDEX IF NOT EXISTS idx_comments_task ON comments (task_id, created_at);
 

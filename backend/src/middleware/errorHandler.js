@@ -7,6 +7,9 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
   if (err instanceof AppError) {
     return res.status(err.status).json({ message: err.message });
   }
+    if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'The request is too large' });
+  }
   if (err && err.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON body' });
   }

@@ -23,6 +23,15 @@ function createProjectMemberRepository(db) {
       return toMember(db.prepare('SELECT * FROM project_members WHERE project_id = ? AND user_id = ?')
         .get(projectId, userId));
     },
+        /** US18 (Member D): change a member's role. */
+    updateRole(projectId, userId, role) {
+      db.prepare('UPDATE project_members SET role = ? WHERE project_id = ? AND user_id = ?').run(role, projectId, userId);
+      return this.findByProjectIdAndUserId(projectId, userId);
+    },
+    /** US18 (Member D): remove a member from the project. */
+    delete(projectId, userId) {
+      db.prepare('DELETE FROM project_members WHERE project_id = ? AND user_id = ?').run(projectId, userId);
+    },
     existsByProjectIdAndUserId(projectId, userId) {
       return this.findByProjectIdAndUserId(projectId, userId) !== null;
     },
