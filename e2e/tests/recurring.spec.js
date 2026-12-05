@@ -71,8 +71,8 @@ test.describe('US11 and US12 Recurring rules', () => {
     await openRecurring(page);
 
     await ruleRow(page).getByRole('button', { name: /^Edit/ }).click();
-    await page.getByLabel('Repeats').selectOption('MONTHLY');
-    await page.getByLabel('Day of the month').fill('15');
+    await ruleRow(page).getByLabel('Repeats').selectOption('MONTHLY');
+    await ruleRow(page).getByLabel('Day of the month').fill('15');
     await page.getByRole('button', { name: 'Save changes' }).click();
 
     await expect(ruleRow(page)).toContainText('Every month on day 15');

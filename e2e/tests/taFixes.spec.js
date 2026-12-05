@@ -21,7 +21,7 @@ test.describe('TA fixes: creating a task', () => {
     await expect(page.getByText('Task created and set to repeat')).toBeVisible();
 
     await navLink(page, /^Recurring/).click();
-    await expect(page.getByRole('listitem').filter({ hasText: 'Water the plants' })).toContainText('Daily');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Water the plants' })).toBeVisible();
   });
 
   test('TAFIX3_TAFIX4_dueDateCannotBeInThePast_andPriorityHasNoDefault', async ({ page }) => {

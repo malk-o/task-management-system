@@ -1,0 +1,18 @@
+/* Recurring rules page (Member A) */
+.rule-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0 8px; }
+.rule-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 12px 0 24px; max-width: 560px; }
+.rule-card h3 { margin-top: 0; }
+.rule-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+.rule-item { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.rule-item.is-paused { background: #f7f8fa; }
+.rule-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rule-head strong { overflow-wrap: anywhere; }
+.rule-when { margin: 4px 0 10px; color: var(--muted); }
+.rule-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rule-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #dcf3e4; color: #1a6b3a; }
+.rule-badge.paused { background: #fdf0d5; color: #8a5a00; }
+.rule-badge.ended { background: #eceff3; color: var(--muted); }
+.repeat-days { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 16px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.repeat-days legend { font-size: 0.875rem; font-weight: 500; padding: 0 4px; }
+.repeat-days label { display: inline-flex; align-items: center; gap: 4px; }
+.repeat-days .form-error { flex-basis: 100%; }
