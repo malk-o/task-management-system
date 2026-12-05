@@ -13,6 +13,7 @@ describe('Recurrence API', () => {
   let server;
   let baseUrl;
   let mona;
+  let outsider;
   let template;
 
   beforeEach(async () => {
@@ -22,6 +23,7 @@ describe('Recurrence API', () => {
     await new Promise((resolve) => server.once('listening', resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;
     mona = data.user('Mona');
+    outsider = data.user('Olive');
     const project = data.project();
     data.member(project, mona, 'MANAGER');
     template = data.task({ project, assignee: mona, title: 'Weekly report' });
@@ -197,5 +199,32 @@ describe('Recurrence API', () => {
     const result = await (await call('/recurrence-rules/run-now', mona.id, { method: 'POST' })).json();
 
     assert.equal(result.created, 4); // 7, 8, 9 and 10 November
+  });
+
+  it('US11_aUserWhoDoesNotManageTheProject_seesNoRules_andCannotChangeThem', async () => {
+    const rule = await createRule();
+
+    assert.deepEqual(await (await call('/recurrence-rules', outsider.id)).json(), []);
+    assert.equal((await call(`/recurrence-rules/${rule.id}`, outsider.id, { method: 'DELETE' })).status, 403);
+    assert.equal((await call(`/recurrence-rules/${rule.id}/pause`, outsider.id, { method: 'POST' })).status, 403);
+    assert.equal((await call(`/recurrence-rules/${rule.id}`, outsider.id, {
+      method: 'PATCH', body: { endDate: '2026-12-31' },
+    })).status, 403);
+    assert.equal((await call('/recurrence-rules', mona.id)).status, 200);
+  });
+
+  it('US11_creatingARuleForAProjectYouDoNotManage_returns403', async () => {
+    const response = await call('/recurrence-rules', outsider.id, {
+      method: 'POST', body: { templateTaskId: template.id, frequency: 'DAILY' },
+    });
+    assert.equal(response.status, 403);
+  });
+
+  it('US12_runNow_onlyCreatesTasksForTheRulesOfTheUser', async () => {
+    await createRule();
+
+    const result = await (await call('/recurrence-rules/run-now', outsider.id, { method: 'POST' })).json();
+
+    assert.equal(result.created, 0);
   });
 });

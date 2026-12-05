@@ -9,6 +9,7 @@ describe('Recurrence management flow (integration)', () => {
   let c;
   let project;
   let template;
+  let manager;
 
   const dates = () => c.taskRepository.findByProjectId(project.id)
     .map((t) => t.occurrenceDate).filter(Boolean).sort();
@@ -17,11 +18,13 @@ describe('Recurrence management flow (integration)', () => {
     c = buildTestContainer();
     const data = testData(c);
     project = data.project();
+    manager = data.user('Mona').id;
+    data.member(project, { id: manager }, 'MANAGER');
     template = data.task({ project, title: 'Water the plants' });
   });
 
   it('US12_catchUp_afterDowntime_fillsTheMissedDaysOnce_evenIfRunTwice', () => {
-    c.recurrenceService.createRule({ templateTaskId: template.id, frequency: 'DAILY', startDate: '2026-11-05' });
+    c.recurrenceService.createRule(manager, { templateTaskId: template.id, frequency: 'DAILY', startDate: '2026-11-05' });
 
     assert.equal(c.recurrenceService.catchUp('2026-11-10'), 6);
     assert.equal(c.recurrenceService.catchUp('2026-11-10'), 0);
@@ -31,7 +34,7 @@ describe('Recurrence management flow (integration)', () => {
   });
 
   it('US12_everyTwoWeeks_createsOccurrencesOnlyInEveryOtherWeek', () => {
-    c.recurrenceService.createRule({
+    c.recurrenceService.createRule(manager, {
       templateTaskId: template.id, frequency: 'WEEKLY', daysOfWeek: [1], intervalCount: 2, startDate: '2026-10-26',
     });
 
@@ -41,41 +44,41 @@ describe('Recurrence management flow (integration)', () => {
   });
 
   it('US11_pauseThenResume_createsNothingWhilePaused_andNoBackfillAfterwards', () => {
-    const rule = c.recurrenceService.createRule({
+    const rule = c.recurrenceService.createRule(manager, {
       templateTaskId: template.id, frequency: 'DAILY', startDate: '2026-11-08',
     });
     c.recurrenceService.catchUp('2026-11-08');
-    c.recurrenceService.pauseRule(rule.id);
+    c.recurrenceService.pauseRule(manager, rule.id);
 
     assert.equal(c.recurrenceService.catchUp('2026-11-09'), 0);
 
-    c.recurrenceService.resumeRule(rule.id); // today is 2026-11-10
+    c.recurrenceService.resumeRule(manager, rule.id); // today is 2026-11-10
     c.recurrenceService.catchUp('2026-11-10');
 
     assert.deepEqual(dates(), ['2026-11-08', '2026-11-10']); // nothing for 11-09, the paused day
   });
 
   it('US11_deleteRule_keepsTheTasksItAlreadyCreated', () => {
-    const rule = c.recurrenceService.createRule({
+    const rule = c.recurrenceService.createRule(manager, {
       templateTaskId: template.id, frequency: 'DAILY', startDate: '2026-11-09',
     });
     c.recurrenceService.catchUp('2026-11-10');
     const before = c.taskRepository.findByProjectId(project.id).length;
 
-    c.recurrenceService.deleteRule(rule.id);
+    c.recurrenceService.deleteRule(manager, rule.id);
 
-    assert.deepEqual(c.recurrenceService.listRules(), []);
+    assert.deepEqual(c.recurrenceService.listRules(manager), []);
     assert.equal(c.taskRepository.findByProjectId(project.id).length, before);
     assert.deepEqual(dates(), []); // the tasks are no longer linked to a rule
   });
 
   it('US11_updateRule_theNewScheduleAppliesFromTheNextRun', () => {
-    const rule = c.recurrenceService.createRule({
+    const rule = c.recurrenceService.createRule(manager, {
       templateTaskId: template.id, frequency: 'DAILY', startDate: '2026-11-09',
     });
     c.recurrenceService.catchUp('2026-11-10');
 
-    c.recurrenceService.updateRule(rule.id, { frequency: 'WEEKLY', daysOfWeek: [3] }); // Wednesdays
+    c.recurrenceService.updateRule(manager, rule.id, { frequency: 'WEEKLY', daysOfWeek: [3] }); // Wednesdays
     c.recurrenceService.catchUp('2026-11-11'); // Wednesday
 
     assert.deepEqual(dates(), ['2026-11-09', '2026-11-10', '2026-11-11']);

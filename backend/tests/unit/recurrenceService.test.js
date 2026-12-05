@@ -50,6 +50,7 @@ describe('RecurrenceService (unit)', () => {
       taskRepository: fakes.taskRepository,
       taskFactory: fakes.taskFactory,
       runInTransaction: fakes.runInTransaction,
+      accessControlService: { requireManager() {}, requireMember() {} },
     });
   });
 
@@ -106,7 +107,7 @@ describe('RecurrenceService (unit)', () => {
   });
 
   it('createRule_savesRuleForExistingTemplateTask', () => {
-    const rule = service.createRule({
+    const rule = service.createRule(1, {
       templateTaskId: 1, frequency: 'WEEKLY', daysOfWeek: [1, 4],
     });
 
