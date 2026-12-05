@@ -1,8 +1,9 @@
 import './workflow.css';
-import { IconBell, IconChart, IconClipboard, IconFile, IconRepeat } from './components/Icons.jsx';
+import { IconBell, IconChart, IconClipboard, IconFile, IconRepeat, IconUsers } from './components/Icons.jsx';
 import { IconBoard, IconHome } from './components/WorkflowIcons.jsx';
 import BoardPage from './pages/BoardPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import MembersPage from './pages/MembersPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import ProjectsPage from './pages/ProjectsPage.jsx';
@@ -22,6 +23,7 @@ export const PAGES = [
   { path: '/tasks', label: 'Task Details', Icon: IconFile, Component: TaskDetailsPage }, // Members C and D
   { path: '/reports', label: 'Reports', Icon: IconChart, Component: ReportsPage }, // Member C
   { path: '/board', label: 'Task Board', Icon: IconBoard, Component: BoardPage }, // Member C
+  { path: '/members', label: 'Members & Roles', Icon: IconUsers, Component: MembersPage }, // Member D (US18)
   { path: '/notifications', label: 'Notifications', Icon: IconBell, Component: NotificationsPage }, // Member E
   { path: '/profile', label: 'Profile', Component: ProfilePage, hidden: true }, // Member E (opened from the account block)
 ];

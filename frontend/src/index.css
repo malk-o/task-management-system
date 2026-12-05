@@ -299,6 +299,23 @@ button:focus-visible, select:focus-visible {
 .comment-form textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
 .comment-form textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .comment-form .error { margin: 0; }
-.comment-form button { align-self: flex-start; padding: 8px 16px; border: 1px solid var(--brand); border-radius: 6px; background: var(--brand); color: #fff; cursor: pointer; }
-.comment-form button:disabled { opacity: 0.5; cursor: default; }
+.comment-form > .btn { align-self: flex-start; }
 .access-denied { margin: 0; padding: 10px 14px; border-radius: 6px; background: #fde7e4; color: #b42318; }
+
+/* US17 (Member D): edit and delete your own comment, @mention suggestions */
+.comment-actions { display: flex; gap: 6px; margin-top: 6px; }
+.comment-actions .btn { padding: 4px 10px; font-size: 0.85rem; }
+.comment-edit { margin-top: 6px; }
+.comment-edit textarea, .comment-form textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+.mention-box { position: relative; }
+.mention-list { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; max-height: 220px; overflow-y: auto; margin: 4px 0 0; padding: 4px 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
+.mention-list li { padding: 8px 12px; cursor: pointer; }
+.mention-list li.is-active { background: #e4edff; }
+
+/* US18 (Member D): members and roles */
+.members-panel { margin-top: 16px; }
+.members-table td { vertical-align: middle; }
+.members-table select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.role-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.85rem; background: #eef2fa; }
+.role-badge.role-manager { background: #e4edff; font-weight: 600; }
+.notice { margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; background: #f5f7fb; border: 1px solid var(--line); }
