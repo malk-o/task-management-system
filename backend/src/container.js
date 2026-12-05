@@ -23,6 +23,7 @@ const { createStatusLogRepository } = require('./repositories/statusLogRepositor
 const { createStatusService } = require('./services/statusService');
 const { createReportService } = require('./services/reportService');
 const { createDashboardService } = require('./services/dashboardService');
+const { createMemberRoleService } = require('./services/memberRoleService');
 
 /**
  * Composition root: the ONE place where objects are created and connected.
@@ -80,6 +81,10 @@ function buildContainer({ db, clock, config }) {
     commentRepository, taskRepository, userRepository, projectMemberRepository,
     accessControlService, eventPublisher, runInTransaction, clock,
   });
+    // Member D (US18): change a member's role, remove a member (managers only)
+  const memberRoleService = createMemberRoleService({
+    projectRepository, projectMemberRepository, userRepository, taskRepository, accessControlService, runInTransaction,
+  });
   // Member C (FR3, NFR3): status workflow
   const statusService = createStatusService({
     taskRepository, statusLogRepository, eventPublisher, accessControlService, runInTransaction, clock,});
@@ -111,6 +116,7 @@ function buildContainer({ db, clock, config }) {
     taskService,
     recurrenceService,
     commentService,
+    memberRoleService,
     statusService,
     reportService,
     dashboardService,
