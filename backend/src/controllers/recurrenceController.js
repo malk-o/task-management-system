@@ -23,35 +23,35 @@ function createRecurrenceRouter({
   };
 
   router.get('/', (req, res) => {
-    res.json(recurrenceService.listRules());
+    res.json(recurrenceService.listRules(req.userId));
   });
 
   router.post('/', (req, res) => {
-    res.status(201).json(recurrenceService.createRule(req.body));
+    res.status(201).json(recurrenceService.createRule(req.userId, req.body));
   });
 
   // Creates today's occurrences (and any missed ones) now instead of waiting for the scheduler.
   router.post('/run-now', (req, res) => {
     const today = clock.now().toISOString().slice(0, 10);
-    const created = recurrenceService.catchUp(today);
+    const created = recurrenceService.catchUpFor(req.userId, today);
     res.json({ date: today, created });
   });
 
   // US11: edit, pause, resume and delete a rule.
   router.patch('/:id', (req, res) => {
-    res.json(recurrenceService.updateRule(ruleId(req), req.body ?? {}));
+    res.json(recurrenceService.updateRule(req.userId, ruleId(req), req.body ?? {}));
   });
 
   router.post('/:id/pause', (req, res) => {
-    res.json(recurrenceService.pauseRule(ruleId(req)));
+    res.json(recurrenceService.pauseRule(req.userId, ruleId(req)));
   });
 
   router.post('/:id/resume', (req, res) => {
-    res.json(recurrenceService.resumeRule(ruleId(req)));
+    res.json(recurrenceService.resumeRule(req.userId, ruleId(req)));
   });
 
   router.delete('/:id', (req, res) => {
-    recurrenceService.deleteRule(ruleId(req));
+    recurrenceService.deleteRule(req.userId, ruleId(req));
     res.status(204).end();
   });
 

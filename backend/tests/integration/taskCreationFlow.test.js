@@ -78,7 +78,7 @@ describe('Task creation and assignment flow (integration)', () => {
   it('taskFromTheFactory_canBeUsedByTheRecurrenceServiceToo', () => {
     const project = c.projectService.createProject(mona.id, { name: 'Website' });
     const template = c.taskService.createTask(mona.id, { projectId: project.id, title: 'Weekly sync' });
-    c.recurrenceService.createRule({ templateTaskId: template.id, frequency: 'DAILY' });
+    c.recurrenceService.createRule(mona.id, { templateTaskId: template.id, frequency: 'DAILY' });
 
     const created = c.recurrenceService.generateDue('2026-11-11');
 

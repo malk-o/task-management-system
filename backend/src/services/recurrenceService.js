@@ -3,7 +3,7 @@
 const { DailyRecurrenceStrategy } = require('../strategies/dailyRecurrenceStrategy');
 const { WeeklyRecurrenceStrategy } = require('../strategies/weeklyRecurrenceStrategy');
 const { MonthlyRecurrenceStrategy } = require('../strategies/monthlyRecurrenceStrategy');
-const { InvalidRequestError, NotFoundError } = require('../errors/errors');
+const { InvalidRequestError, NotFoundError, ForbiddenError } = require('../errors/errors');
 
 const STRATEGIES = {
   DAILY: new DailyRecurrenceStrategy(),
@@ -57,7 +57,7 @@ function dueDateFor(template, occurrenceDate) {
  * weeks, catch-up after downtime).
  */
 function createRecurrenceService({
-  recurrenceRuleRepository, taskRepository, taskFactory, runInTransaction,
+  recurrenceRuleRepository, taskRepository, taskFactory, runInTransaction, accessControlService,
   clock = { now: () => new Date() },
 }) {
   const todayUtc = () => clock.now().toISOString().slice(0, 10);
@@ -138,12 +138,50 @@ function createRecurrenceService({
     };
   }
 
-  function loadRule(id) {
+  /** True when the user is a manager of the project of the rule's template task. */
+  function manages(userId, rule) {
+    const template = taskRepository.findById(rule.templateTaskId);
+    if (!template) return false;
+    try {
+      accessControlService.requireManager(userId, template.projectId);
+      return true;
+    } catch (error) {
+      if (error instanceof ForbiddenError) return false;
+      throw error;
+    }
+  }
+
+  /** The rule, if it exists and the user manages its project (404 if it does not exist, 403 if not a manager). */
+  function loadManagedRule(userId, id) {
     const rule = recurrenceRuleRepository.findById(id);
     if (rule === null || rule === undefined) {
       throw new NotFoundError('Recurrence rule not found');
     }
+    if (!manages(userId, rule)) {
+      throw new ForbiddenError('Only a project manager can do this');
+    }
     return rule;
+  }
+
+  /** Catches up the given rules (see catchUp). Paused rules are left alone. */
+  function catchUpRules(rules, today) {
+    const earliest = addDays(today, -(MAX_CATCH_UP_DAYS - 1));
+    let created = 0;
+    rules
+      .filter((rule) => !rule.paused)
+      .forEach((rule) => {
+        const firstUnprocessed = rule.processedThrough
+          ? addDays(rule.processedThrough, 1)
+          : (rule.startDate ?? (rule.createdAt ?? today).slice(0, 10));
+        for (let day = firstUnprocessed > earliest ? firstUnprocessed : earliest; day <= today;
+          day = addDays(day, 1)) {
+          created += generateIfDue(rule, day);
+        }
+        if (rule.processedThrough !== today) {
+          recurrenceRuleRepository.update({ ...rule, processedThrough: today });
+        }
+      });
+    return created;
   }
 
   return {
@@ -161,48 +199,40 @@ function createRecurrenceService({
      * A paused rule is left alone, so resuming never backfills the paused days. Returns how many were created.
      */
     catchUp(today) {
-      return runInTransaction(() => {
-        const earliest = addDays(today, -(MAX_CATCH_UP_DAYS - 1));
-        let created = 0;
-        recurrenceRuleRepository.findAll()
-          .filter((rule) => !rule.paused)
-          .forEach((rule) => {
-            const firstUnprocessed = rule.processedThrough
-              ? addDays(rule.processedThrough, 1)
-              : (rule.startDate ?? (rule.createdAt ?? today).slice(0, 10));
-            for (let day = firstUnprocessed > earliest ? firstUnprocessed : earliest; day <= today;
-              day = addDays(day, 1)) {
-              created += generateIfDue(rule, day);
-            }
-            if (rule.processedThrough !== today) {
-              recurrenceRuleRepository.update({ ...rule, processedThrough: today });
-            }
-          });
-        return created;
-      });
+      return runInTransaction(() => catchUpRules(recurrenceRuleRepository.findAll(), today));
     },
 
-    createRule({
+    /** The same as catchUp, but only for the rules of projects the user manages ("Create due tasks now"). */
+    catchUpFor(userId, today) {
+      return runInTransaction(() => catchUpRules(
+        recurrenceRuleRepository.findAll().filter((rule) => manages(userId, rule)), today,
+      ));
+    },
+
+    createRule(actingUserId, {
       templateTaskId, frequency, daysOfWeek = null, dayOfMonth = null, endDate = null,
       intervalCount = 1, startDate = null,
-    }) {
+    } = {}) {
       const rule = validRule({
         templateTaskId, frequency, daysOfWeek, dayOfMonth, endDate, intervalCount,
         startDate: startDate ?? todayUtc(),
       });
-      if (taskRepository.findById(templateTaskId) === null) {
+      const template = taskRepository.findById(templateTaskId);
+      if (template === null) {
         throw new NotFoundError('Template task not found');
       }
+      accessControlService.requireManager(actingUserId, template.projectId);
       return recurrenceRuleRepository.save({ ...rule, paused: false, processedThrough: null });
     },
 
-    listRules() {
-      return recurrenceRuleRepository.findAll();
+    /** The rules of the projects the user manages. */
+    listRules(userId) {
+      return recurrenceRuleRepository.findAll().filter((rule) => manages(userId, rule));
     },
 
     /** US11: edits the schedule. Only the fields in EDITABLE_FIELDS can change; the template task cannot. */
-    updateRule(id, changes = {}) {
-      const rule = loadRule(id);
+    updateRule(actingUserId, id, changes = {}) {
+      const rule = loadManagedRule(actingUserId, id);
       const merged = { ...rule };
       EDITABLE_FIELDS.forEach((field) => {
         if (Object.prototype.hasOwnProperty.call(changes, field)) merged[field] = changes[field];
@@ -210,22 +240,22 @@ function createRecurrenceService({
       return recurrenceRuleRepository.update({ ...rule, ...validRule(merged) });
     },
 
-    pauseRule(id) {
-      const rule = loadRule(id);
+    pauseRule(actingUserId, id) {
+      const rule = loadManagedRule(actingUserId, id);
       return recurrenceRuleRepository.update({ ...rule, paused: true });
     },
 
     /** The days the rule was paused are not created afterwards: it continues from today. */
-    resumeRule(id) {
-      const rule = loadRule(id);
+    resumeRule(actingUserId, id) {
+      const rule = loadManagedRule(actingUserId, id);
       return recurrenceRuleRepository.update({
         ...rule, paused: false, processedThrough: dayBefore(todayUtc()),
       });
     },
 
     /** US11: deletes the rule. The tasks it already created stay, no longer linked to it. */
-    deleteRule(id) {
-      loadRule(id);
+    deleteRule(actingUserId, id) {
+      loadManagedRule(actingUserId, id);
       runInTransaction(() => {
         taskRepository.clearRuleId(id);
         recurrenceRuleRepository.delete(id);
