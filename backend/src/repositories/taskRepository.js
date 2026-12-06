@@ -75,20 +75,20 @@ function createTaskRepository(db) {
       return task.id ? update(task) : insert(task);
     },
     findById(id) {
-      return toTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(id));
+      return toTask(db.prepare('SELECT * FROM tasks WHERE id = ? AND deleted_at IS NULL').get(id));
     },
     findAll() {
-      return db.prepare('SELECT * FROM tasks ORDER BY id').all().map(toTask);
+      return db.prepare('SELECT * FROM tasks WHERE deleted_at IS NULL ORDER BY id').all().map(toTask);
     },
     findByProjectId(projectId) {
-      return db.prepare('SELECT * FROM tasks WHERE project_id = ? ORDER BY id').all(projectId).map(toTask);
+      return db.prepare('SELECT * FROM tasks WHERE project_id = ? AND deleted_at IS NULL ORDER BY id').all(projectId).map(toTask);
     },
     /** US15 (Member C): every task of the projects the user belongs to. Feeds the task list and the board. */
     findByMemberUserId(userId) {
       return db.prepare(
         `SELECT t.* FROM tasks t
          JOIN project_members m ON m.project_id = t.project_id
-         WHERE m.user_id = ? ORDER BY t.id`,
+         WHERE m.user_id = ? AND t.deleted_at IS NULL ORDER BY t.id`,
       ).all(userId).map(toTask);
     },
     /** US15 (Member C): tasks assigned to the user, only in projects the user is still a member of. Feeds the dashboard. */
@@ -96,12 +96,16 @@ function createTaskRepository(db) {
       return db.prepare(
         `SELECT t.* FROM tasks t
          JOIN project_members m ON m.project_id = t.project_id AND m.user_id = ?
-         WHERE t.assignee_id = ? ORDER BY t.id`,
+         WHERE t.assignee_id = ? AND t.deleted_at IS NULL ORDER BY t.id`,
       ).all(userId, userId).map(toTask);
     },
-        /** US18 (Member D): a removed member's tasks in the project lose their assignee. */
+    /** US18 (Member D): a removed member's tasks in the project lose their assignee. */
     unassignUserInProject(projectId, userId) {
       db.prepare('UPDATE tasks SET assignee_id = NULL WHERE project_id = ? AND assignee_id = ?').run(projectId, userId);
+    },
+    /** US13: a deleted task is hidden, not removed, so the status log, comments and notifications stay valid. */
+    softDelete(id) {
+      db.prepare('UPDATE tasks SET deleted_at = ? WHERE id = ?').run(new Date().toISOString(), id);
     },
     /** Detaches a rule's generated tasks so the rule can be deleted while the tasks stay. */
     clearRuleId(ruleId) {
@@ -119,7 +123,7 @@ function createTaskRepository(db) {
     findDueSoonCandidates(excludedStatus, from, to) {
       return db.prepare(
         `SELECT * FROM tasks
-         WHERE status <> ? AND due_soon_notified = 0 AND assignee_id IS NOT NULL
+         WHERE deleted_at IS NULL AND status <> ? AND due_soon_notified = 0 AND assignee_id IS NOT NULL
            AND due_date BETWEEN ? AND ?
          ORDER BY due_date`,
       ).all(excludedStatus, from, to).map(toTask);

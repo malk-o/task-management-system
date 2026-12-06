@@ -54,6 +54,25 @@ function createProjectService({
       return projectRepository.findByMemberUserId(userId);
     },
 
+    renameProject(projectId, actingUserId, name) {
+      const project = loadProject(projectId);
+      accessControlService.requireManager(actingUserId, projectId);
+      const trimmed = typeof name === 'string' ? name.trim() : '';
+      if (trimmed === '') {
+        throw new InvalidRequestError('A project needs a name');
+      }
+      return projectRepository.update({ ...project, name: trimmed });
+    },
+
+    setArchived(projectId, actingUserId, archived) {
+      const project = loadProject(projectId);
+      accessControlService.requireManager(actingUserId, projectId);
+      if (typeof archived !== 'boolean') {
+        throw new InvalidRequestError('archived must be true or false');
+      }
+      return projectRepository.update({ ...project, archived });
+    },
+
     getProject(projectId, userId) {
       const project = loadProject(projectId);
       accessControlService.requireMember(userId, projectId);
