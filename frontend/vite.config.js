@@ -11,6 +11,8 @@ export default defineConfig({
   server: {
     port,
     strictPort: Boolean(process.env.PORT),
+    // Lets the public Cloudflare Tunnel link (https://….trycloudflare.com) open the app.
+    allowedHosts: ['.trycloudflare.com'],
     proxy: { '/api': apiUrl },
   },
 });
