@@ -36,8 +36,19 @@ function createProjectRouter({ projectService, taskService }) {
     res.status(201).json(projectService.addMember(projectId(req), req.userId, req.body || {}));
   });
 
+  router.patch('/:id', (req, res) => {
+    const body = req.body || {};
+    if (!('name' in body) && !('archived' in body)) {
+      throw new InvalidRequestError('Send a name or archived');
+    }
+    let project;
+    if ('name' in body) project = projectService.renameProject(projectId(req), req.userId, body.name);
+    if ('archived' in body) project = projectService.setArchived(projectId(req), req.userId, body.archived);
+    res.json(project);
+  });
+
   router.get('/:id/tasks', (req, res) => {
-    res.json(taskService.listProjectTasks(projectId(req), req.userId));
+    res.json(taskService.listProjectTasks(projectId(req), req.userId, req.query));
   });
 
   return router;

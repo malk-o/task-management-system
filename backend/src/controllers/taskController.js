@@ -29,6 +29,23 @@ function createTaskRouter({ taskService }) {
     res.json(taskService.assignTask(taskId, assigneeId, req.userId));
   });
 
+  const taskIdOf = (req) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new InvalidRequestError('Task id must be a number');
+    }
+    return id;
+  };
+
+  router.patch('/:id', (req, res) => {
+    res.json(taskService.updateTask(taskIdOf(req), req.body || {}, req.userId));
+  });
+
+  router.delete('/:id', (req, res) => {
+    taskService.deleteTask(taskIdOf(req), req.userId);
+    res.status(204).end();
+  });
+
   return router;
 }
 

@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS projects (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
+  archived INTEGER NOT NULL DEFAULT 0,  
   time_zone TEXT NOT NULL DEFAULT 'Africa/Cairo'
 );
 
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at TEXT NOT NULL,
   rule_id INTEGER REFERENCES recurrence_rules(id),
   occurrence_date TEXT,
+  deleted_at TEXT,
   UNIQUE (rule_id, occurrence_date)
 );
 
